@@ -1,146 +1,64 @@
-﻿
-@{
+﻿@{
     Layout = null;
 }
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
-<script src="/Scripts/studentapp.js"></script>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Student Management</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-route.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-<style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css" rel="stylesheet" />
+
+
+    <script src="/Scripts/studentapp.js"></script>
+
+
+    <style>
         body {
+            background: #eef2f7;
             font-family: sans-serif;
-            margin: 20px;
-            background-color: cornflowerblue;
         }
 
-        input, select {
-            margin: 4px;
+        .navbar {
+            background: cornflowerblue;
+            color: white;
+            padding: 10px;
         }
 
-        img.thumb {
-            width: 100px;
-            height: 100px;
-            border-radius: 10px;
-            object-fit: cover;
+        a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
         }
 
+            a.active {
+                text-decoration: underline;
+            }
+
+        th {
+            cursor: pointer;
+        }
     </style>
+</head>
+<body ng-app="studentapp">
 
-
-
-<div ng-app="studentapp" ng-controller="studentCtrl" class="container mt-5">
-    <h2 class="mb-4 text-center">Student Management System</h2>
-
-    <!-- Student Form -->
-    <div class="card mb-4">
-        <div class="card-body">
-            <form ng-submit="saveStudent()">
-                <input type="hidden" ng-model="student.Rollno" />
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <input type="text" class="form-control" ng-model="student.FirstName" placeholder="First Name" required />
-                    </div>
-                    <div class="col-md-6">
-                        <input type="text" class="form-control" ng-model="student.LastName" placeholder="Last Name" required />
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <input type="email" class="form-control" ng-model="student.Email" placeholder="Email" required />
-                    </div>
-                    <div class="col-md-4">
-                        <input type="text" class="form-control" ng-model="student.Mobile" placeholder="Mobile" required />
-                    </div>
-                    <div class="col-md-4">
-                        <input type="date" class="form-control" ng-model="student.DOB" required />
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <select class="form-select" ng-model="student.DeptId"
-                                ng-options="d.DeptId as d.Name for d in departments">
-                            <option value="">Select Department</option>
-
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <select class="form-select" ng-model="student.CourseId"
-                                ng-options="c.CourseId as c.Name for c in courses | filter:{DeptId: student.DeptId}">
-
-                            <option value="">Select Course</option>
-                            @*<option ng-repeat="c in courses | filter:{DeptId: student.DeptId}" value="{{c.CourseId}}">{{c.Name}}</option>*@
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <select class="form-select" ng-model="student.ClassId"
-                                ng-options="cl.ClassId as cl.Section for cl in classes | filter:{CourseId: student.CourseId}">
-
-                            <option value="">Select Class</option>
-                            @*<option ng-repeat="cl in classes | filter:{CourseId: student.CourseId}"  value="{{cl.ClassId}}">{{cl.Section}}</option>*@
-                        </select>
-                    </div>
-                </div>
-
-
-                <div class="mb-3">
-                    <input type="file" class="form-control" id="Photo" onchange="angular.element(this).scope().uploadPhoto(); angular.element(this).scope().$apply();" />
-                    <img ng-if="student.Photo" ng-src="{{student.Photo}}" class="img-thumbnail mt-2" style="width:80px;height:80px;" />
-                </div>
-
-                <button type="submit" class="btn btn-primary">Save Student</button>
-                <button type="button" class="btn btn-warning ms-2" ng-click="clearForm()">Clear</button>
-
-            </form>
-        </div>
+    <div class="navbar" ng-controller="navCtrl">
+        <a href="#!/students" ng-class="{'active': location.path()=='/students'}">Students</a>
+        <a href="#!/add" ng-class="{'active': location.path()=='/add'}">Add Student</a>
     </div>
 
-
-    <!-- Student Table -->
-    <div class="card">
-        <div class="card-header">Students List</div>
-        <div class="card-body table-responsive">
-            <table class="table table-bordered table-hover">
-                <thead>
-                    <tr>
-                        <th>Roll No</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Mobile</th>
-                        <th>DOB</th>
-                        <th>Dept</th>
-                        <th>Course</th>
-                        <th>Class</th>
-                        <th>Photo</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr ng-repeat="s in students">
-                        <td>{{s.Rollno}}</td>
-                        <td>{{s.FirstName}} {{s.LastName}}</td>
-                        <td>{{s.Email}}</td>
-                        <td>{{s.Mobile}}</td>
-                        <td>{{s.DOB | date:'yyyy-MM-dd'}}</td>
-                        <td>{{s.DeptName}}</td>
-                        <td>{{s.CourseName}}</td>
-                        <td>{{s.ClassSection}}</td>
-                        <td>
-                            <img ng-if="s.Photo" ng-src="{{s.Photo}}" class="img-thumbnail" style="width:60px;height:60px;" />
-                        </td>
-                        <td>
-                            <button class="btn btn-sm btn-info me-1" ng-click="editStudent(s)">Edit</button>
-                            <button class="btn btn-sm btn-danger" ng-click="deleteStudent(s.Rollno)">Delete</button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    <div class="container mt-4">
+        <div ng-view></div>
     </div>
-</div>
+
+    
 
 </body>
 </html>
-
-

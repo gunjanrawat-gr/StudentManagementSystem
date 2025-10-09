@@ -1,0 +1,127 @@
+﻿<div ng-controller="studentCtrl">
+    <h3 class="text-center mb-3">Students List</h3>
+
+    <!-- Filters -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <input type="text" class="form-control" placeholder="Search by name..." ng-model="searchText">
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" ng-model="selectedDept">
+                <option value="">All Departments</option>
+                <option ng-repeat="d in departments" value="{{d.Name}}">{{d.Name}}</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button class="btn btn-primary" ng-click="sortData('FirstName')">Sort by Name</button>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th ng-click="sortData('Rollno')">Roll No</th>
+                <th ng-click="sortData('FirstName')">Name</th>
+                <th>Email</th>
+                <th>Mobile No</th>
+                 <th>DOB</th>
+                <th>Deparment</th>
+                <th>Course</th>
+                <th>Section</th>
+                <th>Photo</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr ng-repeat="s in students | orderBy:sortColumn:reverseSort | filter:clientFilter">
+                <td>{{s.Rollno}}</td>
+                <td>{{s.FirstName}} {{s.LastName}}</td>
+                <td>{{s.Email}}</td>
+                <td>{{s.Mobile}}</td>
+                <td>{{s.DOB | date:'dd-MM-yyyy'}}</td>
+
+                <td>{{s.DeptName}}</td>
+                <td>{{s.CourseName}}</td>
+                <td>{{s.ClassSection}}</td>
+                <td><img ng-src="{{s.Photo}}" width="50" height="50" class="rounded" /></td>
+                <td>
+                    <button class="btn btn-sm btn-info" ng-click="showEditModal(s)">Edit</button>
+                    <button class="btn btn-sm btn-danger" ng-click="showDeletePopup(s.Rollno)">Delete</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Confirm Delete</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to delete this student?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" ng-click="confirmDelete()">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div class="modal fade" id="editStudentModal" tabindex="-1" aria-labelledby="editStudentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editStudentModalLabel">Edit Student</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form ng-submit="saveEditStudent()">
+                        <div class="row mb-3">
+                            <div class="col-md-6"><input type="text" ng-model="editStudent.FirstName" class="form-control" placeholder="First Name" required></div>
+                            <div class="col-md-6"><input type="text" ng-model="editStudent.LastName" class="form-control" placeholder="Last Name" required></div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4"><input type="email" ng-model="editStudent.Email" class="form-control" placeholder="Email" required></div>
+                            <div class="col-md-4"><input type="text" ng-model="editStudent.Mobile" class="form-control" placeholder="Mobile" required></div>
+                            <div class="col-md-4"><input type="date" ng-model="editStudent.DOB" class="form-control" required></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <select class="form-select" ng-model="editStudent.DeptId" ng-options="d.DeptId as d.Name for d in departments" ng-change="loadCourses(editStudent.DeptId)">
+                                <option value="">Select Department</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <select class="form-select" ng-model="editStudent.CourseId" ng-options="c.CourseId as c.Name for c in courses">
+                                <option value="">Select Course</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <select class="form-select" ng-model="editStudent.ClassId" ng-options="c.ClassId as c.Section for c in classes">
+                                <option value="">Select Section</option>
+                            </select>
+                        </div>
+
+
+                        <div class="mb-3">
+                            <input type="file" class="form-control" onchange="angular.element(this).scope().uploadEditPhoto(this.files[0]); angular.element(this).scope().$apply();" />
+                            <img ng-if="editStudent.Photo" ng-src="{{editStudent.Photo}}" class="mt-2 rounded" width="80" height="80">
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+</div>

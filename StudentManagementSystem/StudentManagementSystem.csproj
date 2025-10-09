@@ -96,6 +96,8 @@
     <Content Include="Content\Uploads\suraj.jpg" />
     <Content Include="Global.asax" />
     <Content Include="Scripts\studentapp.js" />
+    <Content Include="Content\Templates\student-form.html" />
+    <Content Include="Content\Templates\students.html" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>

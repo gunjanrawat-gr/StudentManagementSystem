@@ -1,147 +1,235 @@
-﻿
+﻿var app = angular.module("studentapp", ["ngRoute"]);
+toastr.options.timeOut = 2000;
+
+app.config(function ($routeProvider) {
+    $routeProvider
+        .when("/students", {
+            templateUrl: "/Content/Templates/students.html",
+            controller: "studentCtrl"
+        })
+        .when("/add", {
+            templateUrl: "/Content/Templates/student-form.html",
+            controller: "studentFormCtrl"
+        })
+        .when("/edit/:rollno", {
+            templateUrl: "/Content/Templates/student-form.html",
+            controller: "studentFormCtrl"
+        })
+        .otherwise({ redirectTo: "/students" });
+});
+
+app.service("StudentService", function ($http) {
+    this.getAll = function () { return $http.get("/Student/GetAll"); };
+    this.getDepartments = function () { return $http.get("/Student/GetDepartments"); };
+    this.getClasses = function () { return $http.get("/Student/GetClasses"); };
+    this.getCoursesByDepartment = function (deptId) {
+        return $http.get("/Student/GetCoursesByDept?deptId=" + deptId);
+    };
+    this.create = function (s) { return $http.post("/Student/Create", s); };
+    this.update = function (s) { return $http.post("/Student/Update", s); };
+    this.delete = function (id) { return $http.post("/Student/Delete?rollno=" + id); };
+});
+
+app.controller("navCtrl", function ($scope, $location) {
+    $scope.location = $location;
+});
 
 
-var app = angular.module("studentapp", []);
-
-app.controller("studentCtrl", function ($scope, $http) {
-
-    console.log("Controller loaded", $scope);
-
+app.controller("studentCtrl", function ($scope, StudentService, $location) {
     $scope.students = [];
+    $scope.departments = [];
+    $scope.sortColumn = "Rollno";
+    $scope.reverseSort = false;
+
+    StudentService.getAll().then(r => { $scope.students = r.data; });
+    StudentService.getDepartments().then(r => { $scope.departments = r.data; });
+
+    $scope.loadClasses = function () {
+        StudentService.getClasses().then(function (r) {
+            $scope.classes = r.data;
+        });
+    };
+
+
+    $scope.sortData = function (col) {
+        $scope.reverseSort = ($scope.sortColumn == col) ? !$scope.reverseSort : false;
+        $scope.sortColumn = col;
+    };
+
+    $scope.clientFilter = function (s) {
+        if ($scope.searchText && !(`${s.FirstName} ${s.LastName}`.toLowerCase().includes($scope.searchText.toLowerCase())))
+            return false;
+        if ($scope.selectedDept && s.DeptName != $scope.selectedDept)
+            return false;
+        return true;
+    };
+
+    $scope.showDeletePopup = function (id) {
+        $scope.toDelete = id;
+        var modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    };
+
+    $scope.showEditModal = function (student) {
+        $scope.editStudent = angular.copy(student);
+
+        if ($scope.editStudent.DOB) {
+            $scope.editStudent.DOB = new Date($scope.editStudent.DOB);
+        }
+        $scope.loadClasses();
+        $scope.loadCourses($scope.editStudent.DeptId); // load courses for selected dept
+        var modal = new bootstrap.Modal(document.getElementById('editStudentModal'));
+        modal.show();
+    };
+
+    $scope.saveEditStudent = function () {
+        if (!$scope.editStudent.ClassId) {
+            window.toastr.error("Please select a valid Class!");
+            return;
+        }
+        StudentService.update($scope.editStudent).then(() => {
+            window.toastr.success("Student updated successfully!");
+            StudentService.getAll().then(r => { $scope.students = r.data; });
+            bootstrap.Modal.getInstance(document.getElementById('editStudentModal')).hide();
+        }).catch(() => {
+            window.toastr.error("Error updating student!");
+        });
+    };
+
+    $scope.uploadEditPhoto = function (file) {
+        if (!file) return;
+
+        var formData = new FormData();
+        formData.append("file", file);
+
+        $http.post("/Student/UploadPhoto", formData, {
+            transformRequest: angular.identity,
+            headers: { 'Content-Type': undefined }
+        }).then(function (r) {
+            if (r.data.success) {
+                $scope.editStudent.Photo = r.data.path;
+                window.toastr.success("Photo uploaded!");
+            } else {
+                window.toastr.error("Photo upload failed!");
+            }
+        }).catch(function () {
+            window.toastr.error("Photo upload failed!");
+        });
+    };
+    $scope.loadCourses = function (deptId) {
+        if (!deptId) {
+            $scope.courses = [];
+            return;
+        }
+        StudentService.getCoursesByDepartment(deptId).then(r => {
+            $scope.courses = r.data;
+        });
+    };
+
+
+    $scope.showDeletePopup = function (id) {
+        $scope.toDelete = id;
+        var modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    };
+
+    $scope.confirmDelete = function () {
+        StudentService.delete($scope.toDelete).then(() => {
+            window.toastr.success("Student deleted successfully!");
+            StudentService.getAll().then(r => { $scope.students = r.data; });
+            bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+        }).catch(() => {
+            window.toastr.error("Error deleting student!");
+        });
+    };
+});
+
+
+app.controller("studentFormCtrl", function ($scope, StudentService, $routeParams, $location, $http, $timeout) {
+    $scope.student = {};
+    $scope.formTitle = $routeParams.rollno ? "Edit Student" : "Add Student";
     $scope.departments = [];
     $scope.courses = [];
     $scope.classes = [];
-    $scope.student = {};
 
+    StudentService.getDepartments().then(r => { $scope.departments = r.data; });
+    StudentService.getClasses().then(r => { $scope.classes = r.data; });
 
-
-
-
-
-
-    $scope.loadDropdowns = function () {
-        $http.get("/Student/GetDepartments").then(function (res) {
-            $scope.departments = res.data || [];
-        });
-        $http.get("/Student/GetCourses").then(function (res) {
-            $scope.courses = res.data || [];
-        });
-        $http.get("/Student/GetClasses").then(function (res) {
-            $scope.classes = res.data || [];
-        });
-    };
-    $scope.getStudents = function () {
-        $http.get("/Student/GetAll")
-            .then(function (response) {
-                $scope.students = (response.data || []).map(function (s) {
-                    // normalize IDs to numbers or empty string for selects
-                    s.DeptId = s.DeptId ? parseInt(s.DeptId) : '';
-                    s.CourseId = s.CourseId ? parseInt(s.CourseId) : '';
-                    s.ClassId = s.ClassId ? parseInt(s.ClassId) : '';
-
-                    // convert DOB to JS Date so <input type="date" ng-model="student.DOB"> shows value
-
-                    return s;
-                });
-                //$scope.getStudents = function () {
-                //    $http.get("/Student/GetAll")
-                //        .then(function (response) {
-                //            $scope.students = response.data;
-                //        }, function (error) {
-            }, function (error) {
-                alert("Error loading students!");
-            });
-    };
-    $scope.loadDropdowns();
-    $scope.getStudents();
-   
-
-
-    $scope.saveStudent = function () {
-        if (!$scope.student.FirstName || !$scope.student.LastName || !$scope.student.Email || !$scope.student.Photo) {
-            return alert("Please fill first name, last name, email and upload a photo.");
-        }
-        if ($scope.student.Rollno) {
-            // Existing student → call Update
-            $http.post("/Student/Update", $scope.student)
-                .then(function (res) {
-                    alert("Updated successfully");
-                    $scope.getStudents();
-                    $scope.clearForm();
-                });
-        } else {
-
-            $http.post("/Student/Create", $scope.student)
-                .then(function (res) {
-                    alert("Saved");
-                    $scope.getStudents();
-                    $scope.clearForm();          // clear the form after save
-
-
-                }
-                );
-        }
-    };
-
-    $scope.clearForm = function () {
-        $scope.student = {};
-        $scope.photoPreview = null;
-
-        // Clear file input element
-        var fileInput = document.getElementById("Photo");
-        if (fileInput) fileInput.value = "";
-    };
-
-
-
-    $scope.editStudent = function (s) {
-        $scope.student = angular.copy(s);
-
-        if (s.DOB) {
-            var d = new Date(s.DOB);
-            var month = (d.getMonth() + 1).toString().padStart(2, '0');
-            var day = d.getDate().toString().padStart(2, '0');
-            var year = d.getFullYear();
-            $scope.student.DOB = `${year}-${month}-${day}`;
-        }
-        $scope.student.DeptId = parseInt(s.DeptId) || '';
-        $scope.student.CourseId = parseInt(s.CourseId) || '';
-        $scope.student.ClassId = parseInt(s.ClassId) || '';
-        $scope.photoPreview = s.Photo;
-
-    };
-
-    $scope.deleteStudent = function (rollno) {
-        if (confirm("Are you sure you want to delete this student?")) {
-            $http.post("/Student/Delete?rollno=" + rollno)
-                .then(function (response) {
-                    alert("Student deleted");
-                    $scope.getStudents();
-                }, function (error) {
-                    alert("Error deleting student!");
-                });
-        }
-    };
-    $scope.uploadPhoto = function () {
-        var fileInput = document.getElementById("Photo");
-        if (!fileInput.files[0]) {
-            return alert("Select photo first");
-        }
-        var fd = new FormData();
-        fd.append("file", fileInput.files[0]);
-
-        $http.post("/Student/UploadPhoto", fd, {
-            transformRequest: angular.identity,
-            headers: { "Content-Type": undefined }
-        }).then(function (res) {
-            if (res.data.success) {
-                $scope.student.Photo = res.data.path;
-                alert("Uploaded");
+    if ($routeParams.rollno) {
+        StudentService.getAll().then(r => {
+            $scope.student = r.data.find(x => x.Rollno == $routeParams.rollno);
+            if ($scope.student.DeptId) {
+                $scope.loadCourses($scope.student.DeptId); // Load courses for selected department
             }
         });
+    }
+
+    $scope.loadCourses = function (deptId) {
+        if (!deptId) { $scope.courses = []; return; }
+        StudentService.getCoursesByDepartment(deptId).then(r => {
+            $scope.courses = r.data;
+        });
     };
 
 
-});
-        
 
+    $scope.uploadPhoto = function (file) {
+        if (!file) return;
+
+        var formData = new FormData();
+        formData.append("file", file);
+
+        $http.post("/Student/UploadPhoto", formData, {
+            transformRequest: angular.identity,
+            headers: { 'Content-Type': undefined }
+        }).then(function (r) {
+
+                if (r.data.success) {
+                    $scope.student.Photo = r.data.path;
+                    $timeout(function () {
+
+                        window.toastr.success("Photo uploaded!");
+                    });
+                } else {
+                    $timeout(function () {
+
+                        window.toastr.error("Photo upload failed!");
+                    });
+            }
+            
+    }).catch(function () {
+        $timeout(function () {
+          window.toastr.error("Photo upload failed!");
+        });
+    });
+};
+    $scope.saveStudent = function () {
+        if (!$scope.student.ClassId) {
+            window.toastr.error("Please select a valid Class!");
+            return;
+        }
+        if ($scope.student.Rollno) {
+            // Update existing student
+            StudentService.update($scope.student).then(()=>{
+                window.toastr.success("Student updated successfully!");
+                $location.path("/students"); // redirect
+            });
+        } else {
+            // Add new student
+            StudentService.create($scope.student).then((response) => {
+                if (response.data.success) {
+                    window.toastr.success("Student added successfully! Rollno: " + response.data.rollno);
+                    // If you want to push into local list (optional)
+                    // $scope.students.push($scope.student);
+                    $scope.student = {}; // reset form
+                    $scope.courses = []; // reset courses dropdown
+                    $location.path("/students"); // redirect to student list
+                }
+            }).catch(() => {
+
+                window.toastr.error("Error adding student!");
+            });
+        }
+    };
+
+});

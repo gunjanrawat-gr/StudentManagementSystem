@@ -126,6 +126,10 @@ namespace StudentManagementSystem.DAL
             return list;
         }
 
+
+
+
+
         public int GetNextRollno()
         {
             using (SqlConnection con = new SqlConnection(cs))
@@ -134,7 +138,7 @@ namespace StudentManagementSystem.DAL
                 string query = @"
             SELECT MIN(t1.Rollno + 1) AS NextRollno
             FROM Students t1
-            LEFT JOIN Students t2 ON t1.Rollno + 1 = t2.Rollno
+            LEFT JOIN Students t2 ON t1.Rollno + 1 = t2.Rollno 
             WHERE t2.Rollno IS NULL";
                 SqlCommand cmd = new SqlCommand(query, con);
                 object result = cmd.ExecuteScalar();
@@ -154,8 +158,8 @@ namespace StudentManagementSystem.DAL
 
             string query = @"INSERT INTO Students
         (Rollno, FirstName, LastName, Email, Mobile, DeptId, CourseId, ClassId, Photo, DOB)
-        VALUES (@Rollno,@FirstName,@LastName,@Email,@Mobile,@DeptId,@CourseId,@ClassId,@Photo,@DOB);
-        SELECT @Rollno;";
+        VALUES (@Rollno,@FirstName,@LastName,@Email,@Mobile,@DeptId,@CourseId,@ClassId,@Photo,@DOB);";
+            //SELECT @Rollno;";
 
             using (SqlConnection con = new SqlConnection(cs))
             using (SqlCommand cmd = new SqlCommand(query, con))
@@ -175,6 +179,7 @@ namespace StudentManagementSystem.DAL
                 return s.Rollno;
             }
         }
+
 
 
         public void Update(Student s)
@@ -206,7 +211,7 @@ namespace StudentManagementSystem.DAL
         public void Delete(int rollno)
         {
             using (SqlConnection con = new SqlConnection(cs))
-                using (SqlCommand cmd = new SqlCommand("Delete from Students where Rollno =@rollno", con))
+                using (SqlCommand cmd = new SqlCommand("UPDATE Students SET IsDeleted = 1 WHERE Rollno = @rollno", con))
             {
                 cmd.Parameters.AddWithValue("@Rollno", rollno);
                 con.Open();

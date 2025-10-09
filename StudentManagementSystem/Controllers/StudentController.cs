@@ -21,7 +21,7 @@ namespace StudentManagementSystem.Controllers
 
         public ActionResult GetAll()
         {
-            var students = repo.GetAll(); // returns List<Student>
+            var students = repo.GetAll(); 
             return Json(students, JsonRequestBehavior.AllowGet);
         }
 
@@ -31,9 +31,12 @@ namespace StudentManagementSystem.Controllers
             return Json(depts, JsonRequestBehavior.AllowGet);
         }
 
-        public JsonResult GetCourses()
+        public JsonResult GetCoursesByDept(int deptId)
         {
-            var courses = repo.GetCourses();
+            var courses = repo.GetCourses()
+                            .Where(c=> c.DeptId == deptId)
+                            .Select(c=> new { c.CourseId, c.Name })
+                            .ToList();
             return Json(courses, JsonRequestBehavior.AllowGet);
         }
 

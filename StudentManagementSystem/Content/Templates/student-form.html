@@ -1,0 +1,56 @@
+﻿<div ng-controller="studentFormCtrl">
+    <h3 class="text-center mb-3">Add Student</h3>
+
+    <form ng-submit="saveStudent()" name="studentForm">
+        <div class="row mb-3">
+            <div class="col-md-6"><input type="text" ng-model="student.FirstName" class="form-control" placeholder="First Name" required></div>
+            <div class="col-md-6"><input type="text" ng-model="student.LastName" class="form-control" placeholder="Last Name" required></div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4"><input type="email" ng-model="student.Email" class="form-control" placeholder="Email" required></div>
+            <div class="col-md-4"><input type="text" ng-model="student.Mobile" class="form-control" placeholder="Mobile" required></div>
+            <div class="col-md-4"><input type="date" ng-model="student.DOB" class="form-control" required></div>
+        </div>
+
+        <div class="mb-3">
+        <select class="form-select" ng-model="student.DeptId"
+                ng-options="d.DeptId as d.Name for d in departments"
+                ng-change="loadCourses(student.DeptId)">
+            <option value="">Select Department</option>
+        </select>
+            </div>
+
+        <div class="mb-3">
+            <select class="form-select" ng-model="student.CourseId"
+                    ng-options="c.CourseId as c.Name for c in courses">
+                <option value="">Select Course</option>
+            </select>
+        </div>
+
+        
+       <div class="mb-3">
+              <select class="form-select" ng-model="student.ClassId"
+                   ng-options="c.ClassId as c.Section for c in classes">
+                   <option value="">Select Section</option>
+            </select>
+    </div>
+
+
+
+<div class="mb-3">
+    <input type="file" class="form-control"
+           onchange="angular.element(this).scope().uploadPhoto(this.files[0]); angular.element(this).scope().$apply();" />
+    <img ng-if="student.Photo" ng-src="{{student.Photo}}" class="mt-2 rounded" width="80" height="80">
+</div>
+
+
+<!--<div class="mb-3">
+    <input type="file" class="form-control" id="Photo" onchange="angular.element(this).scope().uploadPhoto(this.files[0]); angular.element(this).scope().$apply();" />
+    <img ng-if="student.Photo" ng-src="{{student.Photo}}" class="mt-2 rounded" width="80" height="80">
+</div>-->
+    
+<button type="submit" class="btn btn-primary">Save</button>
+<a href="#!/students" class="btn btn-secondary ms-2">Cancel</a>
+</form>
+</div>
